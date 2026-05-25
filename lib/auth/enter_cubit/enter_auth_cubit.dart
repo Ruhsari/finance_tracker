@@ -57,7 +57,6 @@ class EnterAuthCubit extends Cubit<EnterAuthState> {
       final bool canAuthenticate = canAuthenticateWithBiometrics || await _auth.isDeviceSupported();
 
       if (!canAuthenticate) {
-        // Если устройство не поддерживает отпечаток/FaceID — просто выходим
         return;
       }
 
@@ -66,7 +65,8 @@ class EnterAuthCubit extends Cubit<EnterAuthState> {
         localizedReason: 'Приложите палец для входа',
         options: const AuthenticationOptions(
           biometricOnly: true,
-          stickyAuth: true, // Держит окно открытым, если приложение ушло в фон на секунду
+          stickyAuth: true,
+          useErrorDialogs: true, // Позволяет Android самому показывать системные ошибки
         ),
       );
 
@@ -74,12 +74,15 @@ class EnterAuthCubit extends Cubit<EnterAuthState> {
       if (didAuthenticate) {
         emit(state.copyWith(isSuccess: true, isError: false));
       } else {
-        // Пользователь отменил ввод, можно просто сбросить стейт (или ничего не делать)
-        emit(state.copyWith(isError: true, code: ''));
+        // Пользователь отменил ввод.
+        // Важно: НЕ ставим isError: true, чтобы не триггерить плашку "Неверный код"
+        emit(state.copyWith(isError: false));
       }
     } catch (e) {
-      // Ошибка сканера (например, слишком много попыток)
-      emit(state.copyWith(isError: true, code: ''));
+      print("Ошибка сканера отпечатка: $e");
+      // Ошибка (например, нет сохраненных отпечатков).
+      // Тоже НЕ ставим isError: true.
+      emit(state.copyWith(isError: false));
     }
   }
 

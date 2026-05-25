@@ -28,6 +28,30 @@ class _FiltersPageState extends State<FiltersPage> {
 
   final TextEditingController _searchController = TextEditingController();
 
+  // ─── Акцентные цвета (одинаковы в обеих темах) ───────────────────────────
+  static const Color _purple1 = Color(0xFFAB7FF0);
+  static const Color _purple2 = Color(0xFF7C4DCC);
+  static const Color _green   = Color(0xFF4CAF50);
+  static const Color _red     = Color(0xFFE53935);
+
+  // ─── Тема-зависимые цвета ────────────────────────────────────────────────
+  Color _purpleLight(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFF1E1333)
+          : const Color(0xFFF3EEFF);
+
+  Color _cardBg(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFF2A1F45)
+          : const Color(0xFFFFFFFF);
+
+  Color _textDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFFEDE8FF)
+          : const Color(0xFF1A1040);
+
+  Color _textGrey(BuildContext context) => const Color(0xFF9E9AA7);
+
   @override
   void initState() {
     super.initState();
@@ -50,6 +74,7 @@ class _FiltersPageState extends State<FiltersPage> {
   }
 
   Future<void> _pickDate(BuildContext context) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: _searchDate ?? DateTime.now(),
@@ -58,10 +83,17 @@ class _FiltersPageState extends State<FiltersPage> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: Colors.blueAccent,
+            colorScheme: isDark
+                ? const ColorScheme.dark(
+              primary: Color(0xFFAB7FF0),
               onPrimary: Colors.white,
-              onSurface: Colors.black,
+              surface: Color(0xFF2A1F45),
+              onSurface: Color(0xFFEDE8FF),
+            )
+                : const ColorScheme.light(
+              primary: Color(0xFF7C4DCC),
+              onPrimary: Colors.white,
+              onSurface: Color(0xFF1A1040),
             ),
           ),
           child: child!,
@@ -82,7 +114,7 @@ class _FiltersPageState extends State<FiltersPage> {
     final List<Model_Transaction> allTransactions = sumProvider.transactions;
     List<Model_Transaction> displayList = [];
 
-    // Логика фильтрации
+    // ── ЛОГИКА ФИЛЬТРАЦИИ (не тронута) ──────────────────────────────────────
     switch (_activeFilter) {
       case 'Income':
         displayList = allTransactions.where((t) => t.type == 'income').toList();
@@ -114,27 +146,49 @@ class _FiltersPageState extends State<FiltersPage> {
         }
         break;
     }
+    // ────────────────────────────────────────────────────────────────────────
 
     return Scaffold(
+      backgroundColor: _purpleLight(context),
       appBar: AppBar(
-        title: const Text(
-          "Фильтр операций",
-          style: TextStyle(color: Colors.black87),
-        ),
-        centerTitle: true,
         backgroundColor: Colors.transparent,
         elevation: 0,
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(gradient: myGradient),
+        leading: GestureDetector(
+          onTap: () => Navigator.pop(context),
+          child: Container(
+            margin: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: _cardBg(context),
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: _purple2.withOpacity(0.10),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Icon(Icons.arrow_back_ios_new_rounded,
+                color: _textDark(context), size: 18),
+          ),
         ),
+        title: Text(
+          'Filter Transactions',
+          style: TextStyle(
+            color: _textDark(context),
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        centerTitle: true,
       ),
-      backgroundColor: Colors.white, // Светлый фон как на скринах
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Верхний ряд кнопок-фильтров
+          // ── 1. Фильтр-чипы ─────────────────────────────────────────────
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             child: Row(
               children: [
                 _buildFilterChip('Income'),
@@ -150,28 +204,70 @@ class _FiltersPageState extends State<FiltersPage> {
             ),
           ),
 
-          // 2. Динамическая панель под фильтрами
+          // ── 2. Динамическая панель ──────────────────────────────────────
           _buildDynamicFilterOptions(),
 
-          const Divider(height: 1, color: Colors.grey),
+          // ── 3. Заголовок списка ─────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${displayList.length} transactions',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: _textDark(context),
+                  ),
+                ),
+                Text(
+                  _activeFilter,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: _purple2,
+                  ),
+                ),
+              ],
+            ),
+          ),
 
-          // 3. Список транзакций
+          // ── 4. Список транзакций ────────────────────────────────────────
           Expanded(
             child: displayList.isEmpty
-                ? const Center(
-              child: Text(
-                'Нет операций',
-                style: TextStyle(color: Colors.grey, fontSize: 16),
+                ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.receipt_long_outlined,
+                      size: 56, color: _textGrey(context).withOpacity(0.35)),
+                  const SizedBox(height: 12),
+                  Text(
+                    'No transactions found',
+                    style: TextStyle(
+                      color: _textGrey(context),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             )
                 : ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               itemCount: displayList.length,
               itemBuilder: (context, index) {
                 final transaction = displayList[index];
-                // Здесь вызывай свой компонент отрисовки элемента списка
-                // Возвращаем заглушку, если ItemTransaction еще не готов
-                return ItemTransaction(transaction: transaction);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Material(
+                    color: _cardBg(context),
+                    borderRadius: BorderRadius.circular(18),
+                    elevation: 0,
+                    child: ItemTransaction(transaction: transaction),
+                  ),
+                );
               },
             ),
           ),
@@ -180,46 +276,83 @@ class _FiltersPageState extends State<FiltersPage> {
     );
   }
 
-  // Виджет для верхних кнопок
+  // ── Чип фильтра ───────────────────────────────────────────────────────────
   Widget _buildFilterChip(String label) {
     final bool isSelected = _activeFilter == label;
-    return ChoiceChip(
-      label: Text(label),
-      selected: isSelected,
-      selectedColor: Colors.blueAccent.shade100, // Подставь свой цвет из темы
-      backgroundColor: Colors.grey.shade100,
-      onSelected: (bool selected) {
-        if (selected) {
-          setState(() {
-            _activeFilter = label;
-            // Сбрасываем под-фильтры при смене основной вкладки, если нужно
-            if (label != 'Category') _nameCategory = '';
-            if (label != 'Date') _searchDate = null;
-            if (label != 'SearchWord') {
-              _searchController.clear();
-              _currentSearchQuery = '';
-            }
-          });
-        }
+
+    final Map<String, IconData> icons = {
+      'Income':     Icons.arrow_downward_rounded,
+      'Outcome':    Icons.arrow_upward_rounded,
+      'Category':   Icons.grid_view_rounded,
+      'Date':       Icons.calendar_today_outlined,
+      'SearchWord': Icons.search_rounded,
+    };
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _activeFilter = label;
+          if (label != 'Category') _nameCategory = '';
+          if (label != 'Date') _searchDate = null;
+          if (label != 'SearchWord') {
+            _searchController.clear();
+            _currentSearchQuery = '';
+          }
+        });
       },
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: isSelected ? Colors.transparent : Colors.grey.shade300,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? _purple2 : _cardBg(context),
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: isSelected
+              ? [
+            BoxShadow(
+              color: _purple2.withOpacity(0.30),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            )
+          ]
+              : [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            )
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icons[label] ?? Icons.filter_list,
+              size: 15,
+              color: isSelected ? Colors.white : _textGrey(context),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: isSelected ? Colors.white : _textGrey(context),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  // Динамическая отрисовка панели под основным фильтром
+  // ── Динамическая панель ───────────────────────────────────────────────────
   Widget _buildDynamicFilterOptions() {
     if (_activeFilter == 'Category') {
-      return Container(
-        height: 100,
-        padding: const EdgeInsets.only(top: 8, bottom: 8),
+      return SizedBox(
+        height: 108,
         child: ListView.builder(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           itemCount: allCategories.length,
           itemBuilder: (context, index) {
             final cat = allCategories[index];
@@ -227,28 +360,41 @@ class _FiltersPageState extends State<FiltersPage> {
             return GestureDetector(
               onTap: () => setState(() => _nameCategory = cat.name),
               child: Padding(
-                padding: const EdgeInsets.only(right: 16.0),
+                padding: const EdgeInsets.only(right: 14.0),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: isSelected
-                          ? Colors.grey.shade300
-                          : Colors.transparent,
-                      child: CircleAvatar(
-                        radius: 26,
-                        backgroundColor: Colors.white,
-                        // Замени на иконку из твоей модели, если она там есть
-                        child: Icon(
-                            Icons.category,
-                            color: isSelected ? Colors.red : Colors.black54
-                        ),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: isSelected ? _purple2 : _cardBg(context),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: isSelected
+                                ? _purple2.withOpacity(0.30)
+                                : Colors.black.withOpacity(0.06),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          )
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.category_outlined,
+                        color: isSelected ? Colors.white : _textGrey(context),
+                        size: 22,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
                       cat.name,
-                      style: const TextStyle(fontSize: 12, color: Colors.black87),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: isSelected ? _purple2 : _textGrey(context),
+                      ),
                     ),
                   ],
                 ),
@@ -261,39 +407,90 @@ class _FiltersPageState extends State<FiltersPage> {
 
     if (_activeFilter == 'SearchWord') {
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: MyTextField(
-          controller: _searchController,
-          hintText: 'Поиск по комментарию...',
-          prefixIcon: const Icon(Icons.search, color: Colors.grey),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          decoration: BoxDecoration(
+            color: _cardBg(context),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.06),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.search_rounded, color: _textGrey(context), size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextField(
+                  controller: _searchController,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: _textDark(context),
+                    fontWeight: FontWeight.w500,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Search by comment...',
+                    hintStyle: TextStyle(color: _textGrey(context), fontSize: 14),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
 
     if (_activeFilter == 'Date') {
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
         child: GestureDetector(
           onTap: () => _pickDate(context),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade400),
-              borderRadius: BorderRadius.circular(12),
+              color: _cardBg(context),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
             child: Row(
               children: [
-                const Icon(Icons.calendar_today, color: Colors.grey),
-                const SizedBox(width: 12),
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: _purpleLight(context),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.calendar_today_outlined,
+                      color: _purple2, size: 18),
+                ),
+                const SizedBox(width: 14),
                 Text(
                   _searchDate != null
-                      ? DateFormat('dd/MM/yyyy').format(_searchDate!)
-                      : 'ДД/ММ/ГГГГ',
+                      ? DateFormat('dd / MM / yyyy').format(_searchDate!)
+                      : 'Select date',
                   style: TextStyle(
-                    color: _searchDate != null ? Colors.black87 : Colors.grey,
-                    fontSize: 16,
+                    color: _searchDate != null ? _textDark(context) : _textGrey(context),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
+                const Spacer(),
+                Icon(Icons.chevron_right, color: _textGrey(context).withOpacity(0.5), size: 20),
               ],
             ),
           ),

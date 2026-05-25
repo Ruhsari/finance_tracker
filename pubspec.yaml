@@ -13,6 +13,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
   dio: ^5.4.3+1
   lottie: ^3.1.2
   hive: ^2.2.3         # локальное хранилище
@@ -22,6 +23,9 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   uuid: ^4.5.3
+
+  http: ^1.2.0
+
 
   flutter_bloc: ^8.1.0
   flutter_secure_storage: ^9.0.0   # Для безопасного хранения PIN
@@ -40,6 +44,8 @@ dev_dependencies:
 
 
 flutter:
+  assets:
+    - assets/lottie/splash p.json
 
   uses-material-design: true
 

@@ -18,7 +18,6 @@ class CodeEnterPage extends StatelessWidget { // Исправил опечатк
         body: BlocConsumer<EnterAuthCubit, EnterAuthState>(
           listener: (context, state) {
             if (state.isSuccess) {
-              // Разблокируем сессию
               context.read<AppSessionCubit>().unlock();
             }
             if (state.isError) {

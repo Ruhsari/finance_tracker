@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:go_router/go_router.dart';
 
-// Исправлено: импортируем из папки states, чтобы совпадало с импортами в файлах UI
 import 'states/currencyProvider.dart';
 import 'states/local_sum_provider.dart';
 import 'services/privacy_service.dart';
@@ -23,7 +22,6 @@ void main() async {
 
   ThemeService.setTheme(darkTheme);
 
-  // Оборачиваем в try/catch только вызов платформенного канала
   try {
     await PrivacyService.setScreenshotProtection(screenshots);
   } catch (e) {
@@ -33,12 +31,10 @@ void main() async {
   try {
     await Hive.initFlutter();
     
-    // Безопасная регистрация адаптера (проверяем, не зарегистрирован ли он уже)
     if (!Hive.isAdapterRegistered(0)) {
       Hive.registerAdapter(ModelTransactionAdapter());
     }
 
-    // ИСПРАВЛЕНО: открываем 'transactions' (с буквой s), чтобы соответствовать коду в HomeScreen
     await Hive.openBox<Model_Transaction>('transactions');
     await Hive.openBox<Model_Transaction>('history');
 
@@ -47,7 +43,6 @@ void main() async {
     final routerConfig = AppRouter(appSessionCubit).router;
 
     runApp(
-      // MultiProvider должен использовать те же классы, что и UI страницы
       MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => LocalSumProvider()),
